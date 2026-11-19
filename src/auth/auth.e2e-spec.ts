@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { VerificacionEmailService } from '../verificacion-email/verificacion-email.service';
+import { AutorizacionService } from '../autorizacion/autorizacion.service';
 
 /**
  * e2e de US-38 (registro público) contra AuthController + AuthService reales,
@@ -79,6 +80,12 @@ describe('AuthController (e2e) — US-38', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: AuditoriaService, useValue: auditoriaMock },
         { provide: VerificacionEmailService, useValue: verificacionMock },
+        {
+          provide: AutorizacionService,
+          useValue: {
+            obtenerPermisosEfectivos: jest.fn().mockResolvedValue(new Set<string>()),
+          },
+        },
         { provide: ConfigService, useValue: configMock },
       ],
     })

@@ -13,6 +13,9 @@ const mockUsuariosService = {
   update: jest.fn(),
   deactivate: jest.fn(),
   activate: jest.fn(),
+  listarCatalogoPermisos: jest.fn(),
+  actualizarPermisos: jest.fn(),
+  restablecerPermisos: jest.fn(),
 };
 
 describe('UsuariosController', () => {
@@ -151,6 +154,37 @@ describe('UsuariosController', () => {
 
       expect(mockUsuariosService.activate).toHaveBeenCalledWith(1, 99);
       expect(result).toEqual(expectedResult);
+    });
+  });
+
+  describe('permisos granulares (Decisión 0011)', () => {
+    const mockUser = { id: 99, email: 'admin@test.com', roles: ['ADMIN'] };
+
+    it('listarCatalogoPermisos delega al servicio', async () => {
+      const catalogo = [{ id: 1, codigo: 'usuarios:ver', nombre: 'Ver usuarios' }];
+      mockUsuariosService.listarCatalogoPermisos.mockResolvedValue(catalogo);
+
+      const res = await controller.listarCatalogoPermisos();
+      expect(res).toEqual(catalogo);
+    });
+
+    it('actualizarPermisos delega id, dto y responsable al servicio', async () => {
+      const dto = { cambios: [{ codigo: 'reportes:ver' as const, concedido: true }] };
+      const esperado = { permisos: [], resumenPermisos: { total: 1, concedidos: 1, personalizados: 1 } };
+      mockUsuariosService.actualizarPermisos.mockResolvedValue(esperado);
+
+      const res = await controller.actualizarPermisos(5, dto, mockUser as any);
+      expect(mockUsuariosService.actualizarPermisos).toHaveBeenCalledWith(5, dto, 99);
+      expect(res).toEqual(esperado);
+    });
+
+    it('restablecerPermisos delega id y responsable al servicio', async () => {
+      const esperado = { permisos: [], resumenPermisos: { total: 1, concedidos: 0, personalizados: 0 } };
+      mockUsuariosService.restablecerPermisos.mockResolvedValue(esperado);
+
+      const res = await controller.restablecerPermisos(5, mockUser as any);
+      expect(mockUsuariosService.restablecerPermisos).toHaveBeenCalledWith(5, 99);
+      expect(res).toEqual(esperado);
     });
   });
 });

@@ -99,7 +99,16 @@ describe('DT-26 · Respuestas declaradas en Swagger', () => {
     expect(tipo('/api/v1/auth/me', 'get', '200')).toMatch(/PerfilRespuestaDto$/);
     expect(tipo('/api/v1/auth/login', 'post', '200')).toMatch(/SesionRespuestaDto$/);
     expect(tipo('/api/v1/usuarios', 'get', '200')).toMatch(/UsuariosPaginadosDto$/);
-    expect(tipo('/api/v1/usuarios/{id}', 'get', '200')).toMatch(/UsuarioRespuestaDto$/);
+    expect(tipo('/api/v1/usuarios/{id}', 'get', '200')).toMatch(/UsuarioDetalleRespuestaDto$/);
+    expect(tipo('/api/v1/usuarios/permisos/catalogo', 'get', '200')).toMatch(
+      /PermisoCatalogoDto$/,
+    );
+    expect(tipo('/api/v1/usuarios/{id}/permisos', 'patch', '200')).toMatch(
+      /PermisosUsuarioRespuestaDto$/,
+    );
+    expect(tipo('/api/v1/usuarios/{id}/permisos', 'delete', '200')).toMatch(
+      /PermisosUsuarioRespuestaDto$/,
+    );
     expect(tipo('/api/v1/alertas/documentacion', 'get', '200')).toMatch(/AlertaDocumentacionDto$/);
   });
 });

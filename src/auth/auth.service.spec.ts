@@ -7,6 +7,7 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { GeneroDisciplina } from '@prisma/client';
 import { AuthService, MENSAJE_SIN_VERIFICAR } from './auth.service';
 import { VerificacionEmailService } from '../verificacion-email/verificacion-email.service';
+import { AutorizacionService } from '../autorizacion/autorizacion.service';
 
 /**
  * Tests unitarios del AuthService con dependencias mockeadas (mismo patrón que
@@ -55,6 +56,9 @@ describe('AuthService', () => {
   };
   const jwtMock = { sign: jest.fn() };
   const auditoriaMock = { registrar: jest.fn() };
+  const autorizacionMock = {
+    obtenerPermisosEfectivos: jest.fn().mockResolvedValue(new Set(['dashboard:ver', 'usuarios:ver'])),
+  };
 
   const PASSWORD_PLANO = 'Admin123!';
   let passwordHash: string;
@@ -90,6 +94,7 @@ describe('AuthService', () => {
         { provide: JwtService, useValue: jwtMock },
         { provide: AuditoriaService, useValue: auditoriaMock },
         { provide: VerificacionEmailService, useValue: verificacionMock },
+        { provide: AutorizacionService, useValue: autorizacionMock },
       ],
     }).compile();
 

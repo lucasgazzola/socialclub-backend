@@ -9,6 +9,7 @@ import { AuditoriaService } from '../auditoria/auditoria.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { VerificacionEmailService } from '../verificacion-email/verificacion-email.service';
+import { AutorizacionService } from '../autorizacion/autorizacion.service';
 
 /** DT-54: la verificación de email se prueba en su propio spec. */
 const verificacionMock = {
@@ -24,11 +25,26 @@ describe('UsuariosController (e2e) — US-04 (Refactor)', () => {
   const prismaMock = {
     usuario: {
       findMany: jest.fn(),
+      findUnique: jest.fn(),
       count: jest.fn(),
     },
     $transaction: jest.fn(),
   };
-  const auditoriaMock = { registrar: jest.fn() };
+  const auditoriaMock = {
+    registrar: jest.fn(),
+    listarPorEntidad: jest.fn().mockResolvedValue([]),
+  };
+  const autorizacionMock = {
+    listarCatalogo: jest.fn(),
+    obtenerPermisosEfectivos: jest.fn().mockResolvedValue(new Set(['usuarios:ver', 'usuarios:gestionar'])),
+    obtenerPermisosDetallados: jest.fn().mockResolvedValue({
+      permisos: [],
+      resumenPermisos: { total: 0, concedidos: 0, personalizados: 0 },
+    }),
+    actualizarPermisosUsuario: jest.fn(),
+    restablecerPermisosDeRol: jest.fn(),
+    invalidarCacheUsuario: jest.fn(),
+  };
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -38,6 +54,7 @@ describe('UsuariosController (e2e) — US-04 (Refactor)', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: AuditoriaService, useValue: auditoriaMock },
         { provide: VerificacionEmailService, useValue: verificacionMock },
+        { provide: AutorizacionService, useValue: autorizacionMock },
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -187,6 +204,63 @@ describe('UsuariosController (e2e) — US-04 (Refactor)', () => {
         counts: { todos: 10, activos: 8, inactivos: 2 },
       });
       expect(prismaMock.$transaction).toHaveBeenCalled();
+    });
+  });
+
+  describe('Endpoints de detalle y permisos (Decisión 0011)', () => {
+    it('GET /usuarios/permisos/catalogo devuelve el catálogo (no colisiona con :id)', async () => {
+      autorizacionMock.listarCatalogo.mockResolvedValue([
+        { id: 1, codigo: 'usuarios:ver', nombre: 'Ver usuarios', modulo: 'Usuarios', descripcion: null, orden: 20 },
+      ]);
+
+      const httpServer = app.getHttpServer() as Server;
+      const response = await request(httpServer).get('/usuarios/permisos/catalogo').expect(200);
+
+      expect(response.body).toHaveLength(1);
+      expect(response.body[0].codigo).toBe('usuarios:ver');
+    });
+
+    it('PATCH /usuarios/:id/permisos rechaza con 400 un código de permiso inválido', async () => {
+      const httpServer = app.getHttpServer() as Server;
+      await request(httpServer)
+        .patch('/usuarios/5/permisos')
+        .send({ cambios: [{ codigo: 'modulo:invalido', concedido: true }] })
+        .expect(400);
+
+      expect(autorizacionMock.actualizarPermisosUsuario).not.toHaveBeenCalled();
+    });
+
+    it('PATCH /usuarios/:id/permisos acepta un cambio válido y devuelve 200', async () => {
+      autorizacionMock.actualizarPermisosUsuario.mockResolvedValue({
+        permisos: [],
+        resumenPermisos: { total: 22, concedidos: 11, personalizados: 1 },
+      });
+
+      const httpServer = app.getHttpServer() as Server;
+      const response = await request(httpServer)
+        .patch('/usuarios/5/permisos')
+        .send({ cambios: [{ codigo: 'reportes:ver', concedido: true }] })
+        .expect(200);
+
+      expect(response.body.resumenPermisos.personalizados).toBe(1);
+      expect(autorizacionMock.actualizarPermisosUsuario).toHaveBeenCalledWith(
+        5,
+        expect.objectContaining({ cambios: [{ codigo: 'reportes:ver', concedido: true }] }),
+        1,
+      );
+    });
+
+    it('DELETE /usuarios/:id/permisos restablece a valores de rol y devuelve 200', async () => {
+      autorizacionMock.restablecerPermisosDeRol.mockResolvedValue({
+        permisos: [],
+        resumenPermisos: { total: 22, concedidos: 10, personalizados: 0 },
+      });
+
+      const httpServer = app.getHttpServer() as Server;
+      const response = await request(httpServer).delete('/usuarios/5/permisos').expect(200);
+
+      expect(response.body.resumenPermisos.personalizados).toBe(0);
+      expect(autorizacionMock.restablecerPermisosDeRol).toHaveBeenCalledWith(5, 1);
     });
   });
 });

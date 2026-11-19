@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UsuariosService } from './usuarios.service';
 import { GetUsuariosQueryDto } from './dto/get-usuarios-query.dto';
 import { VerificacionEmailService } from '../verificacion-email/verificacion-email.service';
+import { AutorizacionService } from '../autorizacion/autorizacion.service';
 
 /** DT-54: la verificación de email se prueba en su propio spec. */
 const verificacionMock = {
@@ -47,10 +48,26 @@ describe('UsuariosService', () => {
   };
   const auditoriaMock = {
     registrar: jest.fn(),
+    listarPorEntidad: jest.fn().mockResolvedValue([]),
+  };
+  const autorizacionMock = {
+    listarCatalogo: jest.fn().mockResolvedValue([]),
+    obtenerPermisosDetallados: jest.fn().mockResolvedValue({
+      permisos: [],
+      resumenPermisos: { total: 0, concedidos: 0, personalizados: 0 },
+    }),
+    actualizarPermisosUsuario: jest.fn(),
+    restablecerPermisosDeRol: jest.fn(),
+    invalidarCacheUsuario: jest.fn(),
   };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    auditoriaMock.listarPorEntidad.mockResolvedValue([]);
+    autorizacionMock.obtenerPermisosDetallados.mockResolvedValue({
+      permisos: [],
+      resumenPermisos: { total: 0, concedidos: 0, personalizados: 0 },
+    });
     prismaMock.$transaction.mockImplementation((cb: any) =>
       typeof cb === 'function' ? cb(prismaMock) : Promise.all(cb),
     );
@@ -67,6 +84,7 @@ describe('UsuariosService', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: AuditoriaService, useValue: auditoriaMock },
         { provide: VerificacionEmailService, useValue: verificacionMock },
+        { provide: AutorizacionService, useValue: autorizacionMock },
       ],
     }).compile();
 
@@ -802,10 +820,65 @@ describe('UsuariosService', () => {
   });
 
   describe('findOne', () => {
-    it('retorna el usuario si existe', async () => {
-      prismaMock.usuario.findUnique.mockResolvedValue({ id: 1, persona: { dni: '11' } });
+    it('retorna el usuario enriquecido con perfil, membresía, permisos y actividad reciente', async () => {
+      const fechaAlta = new Date('2026-01-15T00:00:00Z');
+      prismaMock.usuario.findUnique.mockResolvedValue({
+        id: 1,
+        email: 'ana@club.local',
+        nombre: 'Ana',
+        apellido: 'Pérez',
+        activo: true,
+        emailVerificadoEn: fechaAlta,
+        ultimoLogin: fechaAlta,
+        creadoEn: fechaAlta,
+        actualizadoEn: fechaAlta,
+        personaId: 10,
+        persona: {
+          dni: '11',
+          telefono: '3534112233',
+          membresias: [{ id: 7, fechaAlta, categoria: { nombre: 'Cuota General' } }],
+        },
+        roles: [{ rol: { id: 1, nombre: 'ADMIN', descripcion: 'Acceso completo' } }],
+        disciplinasDelegadas: [],
+      });
+      autorizacionMock.obtenerPermisosDetallados.mockResolvedValue({
+        permisos: [
+          {
+            codigo: 'usuarios:ver',
+            nombre: 'Ver usuarios',
+            modulo: 'Usuarios',
+            descripcion: null,
+            concedido: true,
+            origen: 'ROL',
+            heredadoDeRoles: ['ADMIN'],
+          },
+        ],
+        resumenPermisos: { total: 1, concedidos: 1, personalizados: 0 },
+      });
+      auditoriaMock.listarPorEntidad.mockResolvedValue([
+        {
+          id: 50,
+          accion: 'EDITAR',
+          detalle: 'Permisos actualizados: +reportes:ver',
+          fechaHora: fechaAlta,
+          responsable: { id: 1, email: 'admin@club.local', nombre: 'Admin', apellido: 'Club' },
+        },
+      ]);
+
       const resultado = await service.findOne(1);
-      expect(resultado).toEqual(expect.objectContaining({ id: 1, dni: '11' }));
+
+      expect(resultado).toEqual(
+        expect.objectContaining({
+          id: 1,
+          dni: '11',
+          telefono: '3534112233',
+          membresiaActiva: { id: 7, categoria: 'Cuota General', fechaAlta },
+          resumenPermisos: { total: 1, concedidos: 1, personalizados: 0 },
+        }),
+      );
+      expect(resultado.permisos).toHaveLength(1);
+      expect(resultado.actividadReciente).toHaveLength(1);
+      expect(auditoriaMock.listarPorEntidad).toHaveBeenCalledWith('Usuario', 1, 5);
     });
 
     it('lanza NotFoundException si no existe', async () => {
