@@ -17,6 +17,7 @@ no se borra; se marca como *Reemplazada por* y se escribe la nueva.
 | [0008](0008-sin-cruce-entre-panel-y-portal.md) | El panel y Mi club no se navegan entre sí | Aceptada | 15/11/2026 |
 | [0009](0009-venta-de-entradas-en-secretaria.md) | Venta de entradas en secretaría, a nombre de otra persona | Propuesta | 15/11/2026 |
 | [0010](0010-correcciones-de-la-prueba-integral.md) | Correcciones abiertas de la prueba integral | Aceptada | 15/11/2026 |
+| [0011](0011-autorizacion-rbac-permisos-granulares.md) | Autorización híbrida RBAC con overrides granulares por usuario | Aceptada | 19/11/2026 |
 
 ## Formato
 
