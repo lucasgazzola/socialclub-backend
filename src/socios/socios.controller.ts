@@ -26,6 +26,7 @@ import { FindSociosQueryDto } from './dto/find-socios-query.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -39,6 +40,7 @@ export class SociosController {
 
   @Post()
   @Roles('ADMIN')
+  @Permisos('socios:crear')
   @ApiOperation({ summary: 'US-12 — Registrar socio' })
   @ApiCreatedResponse({ description: 'Socio creado' })
   @ApiErrores({
@@ -82,6 +84,7 @@ export class SociosController {
 
   @Get()
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('socios:ver')
   @ApiOperation({
     summary:
       'US-15 — Buscar y filtrar socios (nombre, DNI, categoría, estado, cuenta) con paginación. Sin orden de columna, los morosos van primero.',
@@ -98,6 +101,7 @@ export class SociosController {
 
   @Get(':id')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('socios:ver')
   @ApiOperation({ summary: 'Obtener un socio por id' })
   @ApiOkResponse({ description: 'Socio' })
   @ApiErrores({
@@ -128,6 +132,7 @@ export class SociosController {
 
   @Patch(':id')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('socios:gestionar')
   @ApiOperation({ summary: 'US-13 — Editar socio' })
   @ApiOkResponse({ description: 'Socio actualizado' })
   @ApiErrores({
@@ -179,6 +184,7 @@ export class SociosController {
 
   @Delete(':id')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('socios:gestionar')
   @ApiOperation({ summary: 'US-14 — Dar de baja socio (baja lógica)' })
   @ApiOkResponse({ description: 'Socio dado de baja' })
   @ApiErrores({
@@ -193,6 +199,7 @@ export class SociosController {
 
   @Patch(':id/activar')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('socios:gestionar')
   @ApiOperation({ summary: 'US-14 / US-43 — Reactivar / Dar de alta socio' })
   @ApiOkResponse({ description: 'Socio reactivado' })
   @ApiErrores({

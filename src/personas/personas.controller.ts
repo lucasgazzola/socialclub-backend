@@ -5,6 +5,7 @@ import { ActualizarPersonaDto } from './dto/actualizar-persona.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -19,6 +20,7 @@ export class PersonasController {
   @Get('dni/:dni')
   // Secretaría (COLABORADOR) busca al participante para cobrarle la cuota deportiva (US-21).
   @Roles('ADMIN', 'DELEGADO', 'COLABORADOR')
+  @Permisos('inscripciones:ver')
   @ApiOperation({ summary: 'US — Buscar participante por DNI (flujo de inscripción)' })
   @ApiOkResponse({ description: 'Participante con sus inscripciones' })
   @ApiErrores({
@@ -32,6 +34,7 @@ export class PersonasController {
 
   @Patch(':id')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary:
       'US-06 — Editar datos básicos de un participante (camino directo cuando no tiene inscripciones vigentes, US-07)',

@@ -5,6 +5,7 @@ import { CABECERA_TAREAS, TareasTokenGuard } from './tareas-token.guard';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores } from '../common/swagger/respuestas';
@@ -18,6 +19,7 @@ export class TareasController {
   @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
+  @Permisos('tareas:ejecutar')
   @ApiOperation({ summary: 'DT-22 — Tareas automáticas y su última ejecución' })
   @ApiOkResponse({ description: 'Tareas registradas con su última ejecución' })
   @ApiErrores({ 401: 'Unauthorized', 403: 'No tenés permisos suficientes para esta operación' })
@@ -29,6 +31,7 @@ export class TareasController {
   @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
+  @Permisos('tareas:ejecutar')
   @ApiOperation({ summary: 'DT-22 — Últimas ejecuciones de una tarea' })
   @ApiOkResponse({ description: 'Últimas ejecuciones de la tarea' })
   @ApiErrores({
@@ -45,6 +48,7 @@ export class TareasController {
   @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
+  @Permisos('tareas:ejecutar')
   @ApiOperation({ summary: 'DT-22 — Ejecutar una tarea a mano (queda auditado)' })
   @ApiOkResponse({ description: 'Ejecución registrada (exitosa o fallida)' })
   @ApiErrores({

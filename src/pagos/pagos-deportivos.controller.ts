@@ -15,6 +15,7 @@ import { FindMorososDeportivosQueryDto } from './dto/find-morosos-deportivos-que
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -33,6 +34,7 @@ export class PagosDeportivosController {
 
   @Get('morosos')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:cobrar')
   @ApiOperation({
     summary:
       'US-23 — Morosos de cuota deportiva: cuotas vencidas (después del día 10 de su mes) e impagas, por disciplina',
@@ -91,6 +93,7 @@ export class PagosDeportivosController {
 
   @Get('persona/:id/pendientes')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:cobrar')
   @ApiOperation({
     summary: 'US-21 — Cuotas deportivas pendientes y estado de deuda de un participante',
   })
@@ -107,6 +110,7 @@ export class PagosDeportivosController {
 
   @Post('persona/:id')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:cobrar')
   @ApiOperation({
     summary: 'US-21 — Registrar el pago de una o varias cuotas deportivas de un participante',
   })
@@ -137,6 +141,7 @@ export class PagosDeportivosController {
 
   @Get('persona/:id/historial')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:cobrar')
   @ApiOperation({
     summary:
       'US-22 — Historial de cuotas deportivas de un participante (pagos y adeudados, filtrable por fecha)',

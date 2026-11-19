@@ -14,6 +14,7 @@ import { FindMorososQueryDto } from './dto/find-morosos-query.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -29,6 +30,7 @@ export class PagosController {
 
   @Get('morosos')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:cobrar')
   @ApiOperation({
     summary:
       'US-19 — Visualizar listado de socios morosos de cuota social para gestión de cobranza',
@@ -47,6 +49,7 @@ export class PagosController {
 
   @Get('socio/:id/cuotas-pendientes')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:cobrar')
   @ApiOperation({
     summary: 'US-17 — Obtener cuotas pendientes y estado de deuda de un socio (Secretaría)',
   })
@@ -63,6 +66,7 @@ export class PagosController {
 
   @Post('socio/:id')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:cobrar')
   @ApiOperation({
     summary: 'US-17 — Registrar cobro de cuota social de un socio por secretaría',
   })
@@ -91,6 +95,7 @@ export class PagosController {
 
   @Get('socio/:id/historial')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:cobrar')
   @ApiOperation({
     summary: 'US-17 — Obtener historial de pagos de un socio (Secretaría)',
   })

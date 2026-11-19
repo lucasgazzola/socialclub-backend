@@ -4,6 +4,7 @@ import { AlertasService } from './alertas.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores } from '../common/swagger/respuestas';
@@ -22,6 +23,7 @@ export class AlertasController {
   @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('documentacion:revisar')
   @ApiOperation({
     summary:
       'US-26 — Alertas de documentación por vencer, vencida o pendiente de presentación (el delegado ve solo sus disciplinas)',

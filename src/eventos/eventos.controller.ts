@@ -21,6 +21,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CrearEventoDto } from './dto/crear-evento.dto';
 import { ActualizarEventoDto } from './dto/actualizar-evento.dto';
 import { FiltrarEventosDto } from './dto/filtrar-eventos.dto';
@@ -36,6 +37,7 @@ export class EventosController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
+  @Permisos('eventos:gestionar')
   @ApiCookieAuth()
   @ApiOperation({ summary: 'US-29 — Crear evento' })
   @ApiCreatedResponse({ description: 'Evento creado' })
@@ -67,6 +69,7 @@ export class EventosController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
+  @Permisos('eventos:gestionar')
   @ApiCookieAuth()
   @ApiOperation({ summary: 'US-29 — Editar evento' })
   @ApiOkResponse({ description: 'Evento actualizado' })

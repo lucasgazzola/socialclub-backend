@@ -32,6 +32,7 @@ import { documentacionStorage, type ArchivoSubido } from './storage.config';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -48,6 +49,7 @@ export class DocumentacionController {
 
   @Post()
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('documentacion:revisar')
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'US-24 — Cargar documentación obligatoria (archivo opcional)' })
   @UseInterceptors(FileInterceptor('archivo', documentacionStorage))
@@ -102,6 +104,7 @@ export class DocumentacionController {
 
   @Get('pendientes-revision')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('documentacion:revisar')
   @ApiOperation({
     summary: 'TASK-60 — Documentos que subieron los titulares y esperan revisión',
   })
@@ -113,6 +116,7 @@ export class DocumentacionController {
 
   @Patch(':id/aprobar')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('documentacion:revisar')
   @ApiOperation({ summary: 'TASK-60 — Aprobar un documento que subió el titular' })
   @ApiOkResponse({ description: 'Documento aprobado: cuenta para la habilitación' })
   @ApiErrores({
@@ -131,6 +135,7 @@ export class DocumentacionController {
 
   @Patch(':id/rechazar')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('documentacion:revisar')
   @ApiOperation({ summary: 'TASK-60 — Rechazar un documento que subió el titular, con motivo' })
   @ApiOkResponse({ description: 'Documento rechazado: el titular puede volver a subirlo' })
   @ApiErrores({

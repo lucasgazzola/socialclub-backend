@@ -20,6 +20,7 @@ import {
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { CategoriasDisciplinaService } from './categorias-disciplina.service';
@@ -37,6 +38,7 @@ export class CategoriasDisciplinaController {
 
   @Post()
   @Roles('ADMIN')
+  @Permisos('disciplinas:gestionar')
   @ApiOperation({ summary: 'Agregar categoría a una disciplina (US-48)' })
   @ApiCreatedResponse({ description: 'Categoría creada' })
   @ApiErrores({
@@ -60,6 +62,7 @@ export class CategoriasDisciplinaController {
 
   @Get()
   @Roles('ADMIN', 'COLABORADOR', 'DELEGADO')
+  @Permisos('disciplinas:ver')
   @ApiOperation({ summary: 'Listar categorías de una disciplina (US-51)' })
   @ApiOkResponse({ description: 'Categorías de la disciplina' })
   @ApiErrores({
@@ -77,6 +80,7 @@ export class CategoriasDisciplinaController {
 
   @Get(':id')
   @Roles('ADMIN', 'COLABORADOR', 'DELEGADO')
+  @Permisos('disciplinas:ver')
   @ApiOperation({ summary: 'Obtener una categoría de la disciplina' })
   @ApiOkResponse({ description: 'Categoría' })
   @ApiErrores({
@@ -94,6 +98,7 @@ export class CategoriasDisciplinaController {
 
   @Patch(':id')
   @Roles('ADMIN')
+  @Permisos('disciplinas:gestionar')
   @ApiOperation({ summary: 'Editar categoría (US-49)' })
   @ApiOkResponse({ description: 'Categoría actualizada' })
   @ApiErrores({
@@ -114,6 +119,7 @@ export class CategoriasDisciplinaController {
 
   @Patch(':id/reactivar')
   @Roles('ADMIN')
+  @Permisos('disciplinas:gestionar')
   @ApiOperation({ summary: 'Reactivar categoría' })
   @ApiOkResponse({ description: 'Categoría reactivada' })
   @ApiErrores({
@@ -133,6 +139,7 @@ export class CategoriasDisciplinaController {
 
   @Delete(':id')
   @Roles('ADMIN')
+  @Permisos('disciplinas:gestionar')
   @ApiOperation({ summary: 'Dar de baja categoría (baja lógica, US-50)' })
   @ApiOkResponse({ description: 'Categoría dada de baja' })
   @ApiErrores({

@@ -20,6 +20,7 @@ import {
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -52,6 +53,7 @@ export class ReservasController {
 
   @Get('solicitudes')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('reservas:gestionar')
   @ApiOperation({
     summary: 'US-60 — Bandeja de solicitudes de reserva (por defecto, las pendientes)',
   })
@@ -66,6 +68,7 @@ export class ReservasController {
 
   @Patch(':id/aprobar')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('reservas:gestionar')
   @ApiOperation({
     summary: 'US-60 — Aprobar una solicitud: fija el plazo de la seña y bloquea el turno',
   })
@@ -83,6 +86,7 @@ export class ReservasController {
 
   @Patch(':id/rechazar')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('reservas:gestionar')
   @ApiOperation({
     summary: 'US-60 — Rechazar una solicitud con motivo obligatorio (avisa al solicitante)',
   })
@@ -109,6 +113,7 @@ export class ReservasController {
   @Post(':id/sena')
   @HttpCode(200)
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('reservas:gestionar')
   @ApiOperation({
     summary: 'US-60 — Registrar el cobro de la seña en secretaría (confirma la reserva)',
   })
@@ -131,6 +136,7 @@ export class ReservasController {
   @Post(':id/cancelar-institucion')
   @HttpCode(200)
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('reservas:gestionar')
   @ApiOperation({ summary: 'US-61 — Cancelar una reserva por prioridad institucional, con motivo' })
   @ApiOkResponse({ description: 'Reserva cancelada por la institución' })
   @ApiErrores({
@@ -156,6 +162,7 @@ export class ReservasController {
   @Post(':id/cancelar-falta-pago')
   @HttpCode(200)
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('reservas:gestionar')
   @ApiOperation({ summary: 'US-61 — Cancelar por falta de pago una reserva con la seña vencida' })
   @ApiOkResponse({ description: 'Reserva cancelada por falta de pago' })
   @ApiErrores({

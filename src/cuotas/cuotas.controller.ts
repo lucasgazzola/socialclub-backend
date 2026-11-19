@@ -23,6 +23,7 @@ import { FindCuotasQueryDto } from './dto/find-cuotas-query.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -36,6 +37,7 @@ export class CuotasController {
 
   @Post()
   @Roles('ADMIN')
+  @Permisos('cuotas:configurar')
   @ApiOperation({
     summary:
       'Configurar cuota deportiva por disciplina y categoría (aplica desde el período siguiente)',
@@ -53,6 +55,7 @@ export class CuotasController {
 
   @Get()
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:ver')
   @ApiOperation({
     summary: 'Listar configuraciones de cuota (filtros por disciplina, categoría y período)',
   })
@@ -68,6 +71,7 @@ export class CuotasController {
 
   @Get(':id')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:ver')
   @ApiOperation({ summary: 'Obtener una configuración de cuota por id' })
   @ApiOkResponse({ description: 'Tarifa de cuota deportiva' })
   @ApiErrores({
@@ -82,6 +86,7 @@ export class CuotasController {
 
   @Patch(':id')
   @Roles('ADMIN')
+  @Permisos('cuotas:configurar')
   @ApiOperation({ summary: 'Actualizar monto o estado de una configuración de cuota' })
   @ApiOkResponse({ description: 'Tarifa actualizada' })
   @ApiErrores({

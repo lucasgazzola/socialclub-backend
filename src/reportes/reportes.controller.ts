@@ -3,6 +3,7 @@ import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swa
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
 import { ReportesService } from './reportes.service';
 import { EstadoFinancieroQueryDto } from './dto/estado-financiero-query.dto';
@@ -21,6 +22,7 @@ export class ReportesController {
 
   @Get('estado-financiero')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('reportes:ver')
   @ApiOperation({
     summary:
       'US-35 — Estado financiero: recaudado, adeudado, morosos y porcentaje de cobranza de las cuotas de un rango de meses',
@@ -43,6 +45,7 @@ export class ReportesController {
 
   @Get('asistencia-eventos')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('reportes:ver')
   @ApiOperation({
     summary:
       'US-36 — Reporte de asistencia a eventos: total de entradas, ingresos validados y porcentaje de ocupación',

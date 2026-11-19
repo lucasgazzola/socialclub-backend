@@ -23,6 +23,7 @@ import { FindCuotaSocialQueryDto } from './dto/find-cuota-social-query.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -36,6 +37,7 @@ export class CuotaSocialController {
 
   @Post()
   @Roles('ADMIN')
+  @Permisos('cuotas:configurar')
   @ApiOperation({
     summary: 'Configurar cuota social por categoría (aplica desde el período siguiente)',
   })
@@ -55,6 +57,7 @@ export class CuotaSocialController {
 
   @Get('vigente')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:ver')
   @ApiOperation({ summary: 'Listar cuotas vigentes del mes actual (una por categoría)' })
   @ApiOkResponse({ description: 'Cuota vigente de cada categoría' })
   @ApiErrores({ 401: 'Unauthorized', 403: 'No tenés permisos suficientes para esta operación' })
@@ -64,6 +67,7 @@ export class CuotaSocialController {
 
   @Get('vigente/:categoriaId')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:ver')
   @ApiOperation({ summary: 'Obtener cuota vigente de una categoría para el mes actual' })
   @ApiOkResponse({ description: 'Cuota vigente de la categoría (null si no hay)' })
   @ApiErrores({
@@ -77,6 +81,7 @@ export class CuotaSocialController {
 
   @Post('sincronizar')
   @Roles('ADMIN')
+  @Permisos('cuotas:configurar')
   @ApiOperation({ summary: 'Sincronizar flags activo según vigencia por fecha (rotación mensual)' })
   @ApiCreatedResponse({ description: 'Cantidad de configuraciones actualizadas' })
   @ApiErrores({ 401: 'Unauthorized', 403: 'No tenés permisos suficientes para esta operación' })
@@ -86,6 +91,7 @@ export class CuotaSocialController {
 
   @Get()
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:ver')
   @ApiOperation({
     summary: 'Listar configuraciones de cuota social (filtros por categoría y período)',
   })
@@ -101,6 +107,7 @@ export class CuotaSocialController {
 
   @Get(':id')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('cuotas:ver')
   @ApiOperation({ summary: 'Obtener una configuración de cuota social por id' })
   @ApiOkResponse({ description: 'Configuración de cuota social' })
   @ApiErrores({
@@ -115,6 +122,7 @@ export class CuotaSocialController {
 
   @Patch(':id')
   @Roles('ADMIN')
+  @Permisos('cuotas:configurar')
   @ApiOperation({ summary: 'Actualizar monto o estado de una configuración de cuota social' })
   @ApiOkResponse({ description: 'Configuración actualizada' })
   @ApiErrores({

@@ -28,6 +28,7 @@ import { ActivarParticipanteDto } from './dto/activar-participante.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import {
   ApiCookieAuth,
   ApiConsumes,
@@ -50,6 +51,7 @@ export class InscripcionController {
 
   @Post()
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({ summary: 'US — Inscribir a un participante en una disciplina' })
   @ApiCreatedResponse({ description: 'Inscripción creada (o reactivada) con su estado documental' })
   @ApiErrores({
@@ -78,6 +80,7 @@ export class InscripcionController {
 
   @Patch(':id')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary: 'US-06 — Editar participante (datos básicos, disciplina y/o categoría)',
   })
@@ -110,6 +113,7 @@ export class InscripcionController {
 
   @Get()
   @Roles('ADMIN', 'COLABORADOR', 'DELEGADO')
+  @Permisos('inscripciones:ver')
   @ApiOperation({
     summary: 'US-08 — Buscar y filtrar participantes (nombre, disciplina, estado, documentación)',
   })
@@ -125,6 +129,7 @@ export class InscripcionController {
 
   @Get('requisitos')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary:
       'US-05 — Restricciones y documentación exigida para una disciplina/categoría (antes de inscribir)',
@@ -203,6 +208,7 @@ export class InscripcionController {
 
   @Get('solicitudes')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary:
       'US-66 — Listar solicitudes de inscripción a disciplinas (por defecto PENDIENTE) con filtros y estado documental',
@@ -222,6 +228,7 @@ export class InscripcionController {
 
   @Patch('solicitudes/:id/aprobar')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary:
       'US-66 — Aprobar solicitud de inscripción: cambia a APROBADA, crea la inscripción y genera la cuota deportiva',
@@ -252,6 +259,7 @@ export class InscripcionController {
 
   @Patch('solicitudes/:id/rechazar')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary: 'US-66 — Rechazar solicitud de inscripción con motivo obligatorio',
   })
@@ -310,6 +318,7 @@ export class InscripcionController {
 
   @Get('persona/:personaId')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary:
       'Obtener inscripciones de una persona (por defecto solo vigentes; ?incluirBajas=true las incluye todas)',
@@ -330,6 +339,7 @@ export class InscripcionController {
 
   @Get('persona/:personaId/pre-alta')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary:
       'Pre-evaluar reactivación de un participante: deudas pendientes e historial de disciplinas con validación de restricciones',
@@ -347,6 +357,7 @@ export class InscripcionController {
 
   @Get(':id')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({ summary: 'Obtener una inscripción por id' })
   @ApiOkResponse({ description: 'Inscripción' })
   @ApiErrores({
@@ -364,6 +375,7 @@ export class InscripcionController {
 
   @Delete(':id')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({ summary: 'Dar de baja una inscripción (baja lógica, auditada)' })
   @ApiOkResponse({ description: 'Inscripción dada de baja' })
   @ApiErrores({
@@ -378,6 +390,7 @@ export class InscripcionController {
 
   @Delete('persona/:personaId')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary: 'US-07 — Dar de baja a un participante (baja lógica en todas sus disciplinas)',
   })
@@ -397,6 +410,7 @@ export class InscripcionController {
 
   @Patch('persona/:personaId/activar')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary: 'US-07 — Reactivar a un participante dado de baja',
   })
@@ -417,6 +431,7 @@ export class InscripcionController {
 
   @Post(':id/habilitacion-excepcional')
   @Roles('ADMIN')
+  @Permisos('inscripciones:habilitacion_excepcional')
   @ApiOperation({
     summary:
       'US-28 — Habilitar participante con documentación vencida (levantamiento manual excepcional)',
@@ -443,6 +458,7 @@ export class InscripcionController {
 
   @Get(':id/habilitaciones-excepcionales')
   @Roles('ADMIN', 'DELEGADO')
+  @Permisos('inscripciones:gestionar')
   @ApiOperation({
     summary: 'US-28 — Listar historial de habilitaciones excepcionales de una inscripción',
   })

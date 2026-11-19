@@ -3,6 +3,7 @@ import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { ApiErrores } from '../common/swagger/respuestas';
 import { DashboardService } from './dashboard.service';
 import { DashboardResponseDto } from './dto/dashboard-response.dto';
@@ -21,6 +22,7 @@ export class DashboardController {
 
   @Get()
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('dashboard:ver')
   @ApiOperation({
     summary: 'US-34 — Ver dashboard con métricas clave de la organización',
     description:

@@ -11,6 +11,7 @@ import { CrearEntradasDto } from './dto/crear-entradas.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ValidarEntradaDto } from './dto/validar-entrada.dto';
@@ -28,6 +29,7 @@ export class EntradasController {
 
   @Post()
   @Roles('ADMIN')
+  @Permisos('eventos:gestionar')
   @ApiOperation({
     summary: 'Generar N entradas únicas con token UUID para un evento',
   })
@@ -51,6 +53,7 @@ export class EntradasController {
 
   @Post('validar')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('entradas:validar')
   @ApiOperation({ summary: 'US-31 — Validar acceso mediante lectura de QR' })
   @ApiCreatedResponse({ description: 'Acceso permitido: la entrada queda usada' })
   @ApiErrores({
@@ -103,6 +106,7 @@ export class EntradasController {
 
   @Get('evento/:eventoId')
   @Roles('ADMIN', 'COLABORADOR')
+  @Permisos('entradas:validar')
   @ApiOperation({ summary: 'Listar entradas de un evento' })
   @ApiOkResponse({ description: 'Entradas del evento' })
   @ApiErrores({

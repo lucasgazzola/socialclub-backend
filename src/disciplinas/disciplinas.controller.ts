@@ -23,6 +23,7 @@ import { UpdateDisciplinaDto } from './dto/update-disciplina.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { FindDisciplinasQueryDto } from './dto/find-disciplinas-query.dto';
@@ -37,6 +38,7 @@ export class DisciplinasController {
 
   @Post()
   @Roles('ADMIN')
+  @Permisos('disciplinas:gestionar')
   @ApiOperation({ summary: 'Registrar disciplina deportiva' })
   @ApiCreatedResponse({ description: 'Disciplina creada' })
   @ApiErrores({
@@ -53,6 +55,7 @@ export class DisciplinasController {
   @Get()
   // El DELEGADO inscribe participantes (US-05): necesita elegir la disciplina.
   @Roles('ADMIN', 'COLABORADOR', 'DELEGADO')
+  @Permisos('disciplinas:ver')
   @ApiOperation({ summary: 'Listar disciplinas deportivas' })
   @ApiOkResponse({ description: 'Página de disciplinas' })
   @ApiErrores({
@@ -66,6 +69,7 @@ export class DisciplinasController {
 
   @Get(':id')
   @Roles('ADMIN', 'COLABORADOR', 'DELEGADO')
+  @Permisos('disciplinas:ver')
   @ApiOperation({ summary: 'Obtener una disciplina por id' })
   @ApiOkResponse({ description: 'Disciplina con sus categorías y requisitos' })
   @ApiErrores({
@@ -80,6 +84,7 @@ export class DisciplinasController {
 
   @Patch(':id')
   @Roles('ADMIN')
+  @Permisos('disciplinas:gestionar')
   @ApiOperation({ summary: 'Editar disciplina' })
   @ApiOkResponse({ description: 'Disciplina actualizada' })
   @ApiErrores({
@@ -99,6 +104,7 @@ export class DisciplinasController {
 
   @Patch(':id/reactivar')
   @Roles('ADMIN')
+  @Permisos('disciplinas:gestionar')
   @ApiOperation({ summary: 'Reactivar disciplina (restaurar estado activo)' })
   @ApiOkResponse({ description: 'Disciplina reactivada' })
   @ApiErrores({
@@ -114,6 +120,7 @@ export class DisciplinasController {
 
   @Delete(':id')
   @Roles('ADMIN')
+  @Permisos('disciplinas:gestionar')
   @ApiOperation({ summary: 'Dar de baja disciplina (baja lógica)' })
   @ApiOkResponse({ description: 'Disciplina dada de baja' })
   @ApiErrores({

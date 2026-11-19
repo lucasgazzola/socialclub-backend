@@ -20,6 +20,7 @@ import {
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -42,6 +43,7 @@ export class EspaciosController {
 
   @Post()
   @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
   @ApiOperation({
     summary: 'US-55 — Registrar nuevo espacio físico con disciplinas compatibles y bloqueos',
   })
@@ -81,6 +83,7 @@ export class EspaciosController {
 
   @Post(':id/bloqueos')
   @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
   @ApiOperation({
     summary: 'US-55 / US-56 — Configurar bloqueo de agenda para un espacio existente',
   })
@@ -102,6 +105,7 @@ export class EspaciosController {
 
   @Patch(':id')
   @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
   @ApiOperation({
     summary:
       'US-56 — Modificar información, tarifas, capacidad, modalidades y disciplinas compatibles',
@@ -127,6 +131,7 @@ export class EspaciosController {
 
   @Patch(':id/bloqueos/:bloqueoId')
   @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
   @ApiOperation({
     summary: 'US-56 — Modificar un bloqueo existente de agenda',
   })
@@ -149,6 +154,7 @@ export class EspaciosController {
 
   @Delete(':id/bloqueos/:bloqueoId')
   @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
   @ApiOperation({
     summary: 'US-56 — Eliminar un bloqueo de agenda',
   })
@@ -168,6 +174,7 @@ export class EspaciosController {
 
   @Delete(':id')
   @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
   @ApiOperation({
     summary: 'US-57 — Dar de baja un espacio físico (Baja lógica)',
   })
@@ -184,6 +191,7 @@ export class EspaciosController {
 
   @Patch(':id/reactivar')
   @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
   @ApiOperation({
     summary: 'US-57 (complemento) — Reactivar un espacio físico dado de baja',
   })

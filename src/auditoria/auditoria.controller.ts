@@ -3,6 +3,7 @@ import { ApiCookieAuth, ApiOperation, ApiTags, ApiOkResponse } from '@nestjs/swa
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
 import { AuditoriaService } from './auditoria.service';
 import { FindAuditoriaQueryDto } from './dto/find-auditoria-query.dto';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
@@ -16,6 +17,7 @@ export class AuditoriaController {
 
   @Get()
   @Roles('ADMIN')
+  @Permisos('auditoria:ver')
   @ApiOperation({ summary: 'US-33 — Consultar log de operaciones' })
   @ApiOkResponse({ description: 'Página de registros de auditoría con los filtros aplicados' })
   @ApiErrores({
