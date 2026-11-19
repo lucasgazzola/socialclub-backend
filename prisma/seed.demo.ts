@@ -463,6 +463,12 @@ async function main() {
     roles.set(nombre, rol.id);
   }
 
+  const extSeedPermisos = __filename.endsWith('.js') ? 'js' : 'ts';
+  const seedPermisosMod = (await import(`./seed-permisos.${extSeedPermisos}`)) as {
+    seedPermisos: (client: PrismaClient) => Promise<void>;
+  };
+  await seedPermisosMod.seedPermisos(prisma);
+
   const categorias = new Map<string, number>();
   for (const nombre of Object.keys(CUOTAS_SOCIALES) as CategoriaSocio[]) {
     const categoria = await prisma.categoriaSocio.upsert({

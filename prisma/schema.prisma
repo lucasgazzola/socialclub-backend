@@ -170,6 +170,13 @@ enum EstadoReserva {
   CANCELADA_INSTITUCION
 }
 
+/// Decisión 0011: efecto de una excepción explícita de permiso por usuario.
+/// DENEGAR siempre prevalece sobre cualquier permiso heredado por rol.
+enum EfectoPermiso {
+  PERMITIR
+  DENEGAR
+}
+
 /// Catálogo de roles del sistema. Un Usuario puede tener uno o más roles
 /// simultáneos (RF02), de ahí la tabla intermedia UsuarioRol.
 model Rol {
@@ -178,6 +185,7 @@ model Rol {
   descripcion String?
   creadoEn    DateTime     @default(now())
   usuarios    UsuarioRol[]
+  permisos    RolPermiso[]
 
   @@map("roles")
 }
@@ -223,6 +231,9 @@ model Usuario {
   documentacionesRevisadas        Documentacion[]           @relation("revisorDocumentacion")
   /// DT-54: enlaces de verificación de email emitidos para la cuenta.
   tokens                          TokenUsuario[]
+  /// Decisión 0011: overrides de permisos granulares (PERMITIR / DENEGAR).
+  permisos                        UsuarioPermiso[]          @relation("usuarioPermisos")
+  permisosAsignados               UsuarioPermiso[]          @relation("asignadorPermisoUsuario")
 
   @@map("usuarios")
 }
@@ -275,6 +286,51 @@ model UsuarioRol {
 
   @@id([usuarioId, rolId])
   @@map("usuarios_roles")
+}
+
+/// Decisión 0011: catálogo canónico de permisos granulares (<recurso>:<accion>).
+model Permiso {
+  id          Int              @id @default(autoincrement())
+  codigo      String           @unique
+  nombre      String
+  modulo      String
+  descripcion String?
+  orden       Int              @default(0)
+  creadoEn    DateTime         @default(now())
+  roles       RolPermiso[]
+  usuarios    UsuarioPermiso[]
+
+  @@index([modulo, orden])
+  @@map("permisos")
+}
+
+/// Decisión 0011: matriz base de permisos heredados por cada rol.
+model RolPermiso {
+  rolId      Int
+  permisoId  Int
+  asignadoEn DateTime @default(now())
+  rol        Rol      @relation(fields: [rolId], references: [id], onDelete: Cascade)
+  permiso    Permiso  @relation(fields: [permisoId], references: [id], onDelete: Cascade)
+
+  @@id([rolId, permisoId])
+  @@map("roles_permisos")
+}
+
+/// Decisión 0011: excepciones explícitas por usuario (delta mínimo respecto a sus roles).
+model UsuarioPermiso {
+  usuarioId     Int
+  permisoId     Int
+  efecto        EfectoPermiso
+  asignadoPorId Int?
+  creadoEn      DateTime      @default(now())
+  actualizadoEn DateTime      @updatedAt
+  usuario       Usuario       @relation("usuarioPermisos", fields: [usuarioId], references: [id], onDelete: Cascade)
+  permiso       Permiso       @relation(fields: [permisoId], references: [id], onDelete: Cascade)
+  asignadoPor   Usuario?      @relation("asignadorPermisoUsuario", fields: [asignadoPorId], references: [id], onDelete: SetNull)
+
+  @@id([usuarioId, permisoId])
+  @@index([usuarioId])
+  @@map("usuarios_permisos")
 }
 
 /// Categoría de socio. Condiciona el cálculo de cuotas (RF04).

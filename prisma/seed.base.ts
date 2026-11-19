@@ -85,6 +85,12 @@ async function main() {
 
   console.log('  Roles asegurados: ADMIN, COLABORADOR, DELEGADO, SOCIO.');
 
+  const extSeedPermisos = __filename.endsWith('.js') ? 'js' : 'ts';
+  const seedPermisosMod = (await import(`./seed-permisos.${extSeedPermisos}`)) as {
+    seedPermisos: (client: PrismaClient) => Promise<void>;
+  };
+  await seedPermisosMod.seedPermisos(prisma);
+
   // ── 2. Categorías de socio y cuota social ──────────────────────────────────
   const categoriasMap = new Map<string, { id: number; nombre: string }>();
   const categorias = [
