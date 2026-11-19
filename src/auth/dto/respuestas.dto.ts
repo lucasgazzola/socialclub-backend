@@ -92,6 +92,13 @@ export class PersonaSesionDto {
 
 /** Respuesta de GET /auth/me. */
 export class PerfilRespuestaDto extends UsuarioSesionDto {
+  @ApiProperty({
+    type: [String],
+    example: ['dashboard:ver', 'usuarios:ver', 'usuarios:gestionar'],
+    description: 'Decisión 0011: permisos efectivos resueltos en vivo (roles + overrides)',
+  })
+  permisos: string[];
+
   @ApiProperty({ type: PersonaSesionDto, nullable: true })
   persona: PersonaSesionDto | null;
 }

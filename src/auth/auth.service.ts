@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { AutorizacionService } from '../autorizacion/autorizacion.service';
 import { RegisterDto } from './dto/register.dto';
 import { CambiarContrasenaDto } from './dto/cambiar-contrasena.dto';
 import { VerificacionEmailService } from '../verificacion-email/verificacion-email.service';
@@ -26,6 +27,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly auditoria: AuditoriaService,
     private readonly verificacion: VerificacionEmailService,
+    private readonly autorizacion: AutorizacionService,
   ) {}
 
   /**
@@ -201,12 +203,15 @@ export class AuthService {
       throw new UnauthorizedException('Sesión inválida');
     }
 
+    const permisos = Array.from(await this.autorizacion.obtenerPermisosEfectivos(usuarioId)).sort();
+
     return {
       id: usuario.id,
       email: usuario.email,
       nombre: usuario.nombre,
       apellido: usuario.apellido,
       roles: usuario.roles.map((ur) => ur.rol.nombre),
+      permisos,
       persona: this.serializarPersona(usuario.persona ?? null),
     };
   }

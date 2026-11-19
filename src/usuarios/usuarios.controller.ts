@@ -29,17 +29,28 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user';
 import { ApiErrores, VALIDACION } from '../common/swagger/respuestas';
-import { UsuarioRespuestaDto, UsuariosPaginadosDto } from './dto/usuario-respuesta.dto';
+import { Permisos } from '../autorizacion/decorators/permisos.decorator';
+import { ActualizarPermisosUsuarioDto } from '../autorizacion/dto/actualizar-permisos.dto';
+import {
+  PermisoCatalogoDto,
+  PermisosUsuarioRespuestaDto,
+} from '../autorizacion/dto/permiso-respuesta.dto';
+import {
+  UsuarioDetalleRespuestaDto,
+  UsuarioRespuestaDto,
+  UsuariosPaginadosDto,
+} from './dto/usuario-respuesta.dto';
 
 @ApiTags('usuarios')
 @ApiCookieAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('ADMIN') // toda la gestión de usuarios es exclusiva de administradores
+@Roles('ADMIN') // rol base por defecto; en tiempo de ejecución rigen los permisos efectivos (Decisión 0011)
 @Controller('usuarios')
 export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
 
   @Post()
+  @Permisos('usuarios:gestionar')
   @ApiOperation({
     summary: 'US-01 — Registrar usuario administrativo',
     description:
@@ -67,6 +78,7 @@ export class UsuariosController {
   }
 
   @Get()
+  @Permisos('usuarios:ver')
   @ApiOperation({ summary: 'Listar usuarios administrativos' })
   @ApiOkResponse({
     description: 'Página de usuarios con los totales por estado',
@@ -81,9 +93,28 @@ export class UsuariosController {
     return this.usuariosService.findAll(query);
   }
 
+  @Get('permisos/catalogo')
+  @Permisos('usuarios:ver')
+  @ApiOperation({ summary: 'Listar catálogo canónico de permisos del sistema' })
+  @ApiOkResponse({
+    description: 'Catálogo de permisos agrupables por módulo',
+    type: [PermisoCatalogoDto],
+  })
+  @ApiErrores({
+    401: 'Unauthorized',
+    403: 'No tenés permisos suficientes para esta operación',
+  })
+  listarCatalogoPermisos() {
+    return this.usuariosService.listarCatalogoPermisos();
+  }
+
   @Get(':id')
-  @ApiOperation({ summary: 'Obtener un usuario por id' })
-  @ApiOkResponse({ description: 'Usuario', type: UsuarioRespuestaDto })
+  @Permisos('usuarios:ver')
+  @ApiOperation({
+    summary:
+      'Obtener el detalle completo de un usuario por id (perfil, cuenta, permisos y actividad)',
+  })
+  @ApiOkResponse({ description: 'Detalle del usuario', type: UsuarioDetalleRespuestaDto })
   @ApiErrores({
     400: VALIDACION,
     401: 'Unauthorized',
@@ -95,6 +126,7 @@ export class UsuariosController {
   }
 
   @Patch(':id')
+  @Permisos('usuarios:gestionar')
   @ApiOperation({ summary: 'US-02 — Editar usuario administrativo' })
   @ApiOkResponse({ description: 'Usuario actualizado', type: UsuarioRespuestaDto })
   @ApiErrores({
@@ -125,7 +157,62 @@ export class UsuariosController {
     return this.usuariosService.update(id, dto, user.id);
   }
 
+  @Patch(':id/permisos')
+  @Permisos('usuarios:gestionar')
+  @ApiOperation({
+    summary: 'Actualizar permisos efectivos de un usuario (overrides PERMITIR/DENEGAR)',
+    description:
+      'Decisión 0011: guarda solo el delta mínimo respecto a los roles del usuario, aplica protección anti-bloqueo y registra el diff en auditoría.',
+  })
+  @ApiOkResponse({
+    description: 'Permisos efectivos actualizados',
+    type: PermisosUsuarioRespuestaDto,
+  })
+  @ApiErrores({
+    400: [
+      VALIDACION,
+      'No podés repetir el mismo código de permiso en la solicitud',
+      'No podés revocarte el permiso de gestionar usuarios a vos mismo',
+    ],
+    401: 'Unauthorized',
+    403: 'No tenés permisos suficientes para esta operación',
+    404: 'Usuario no encontrado',
+    409: 'Debe permanecer al menos un usuario activo con permiso para gestionar usuarios',
+  })
+  actualizarPermisos(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActualizarPermisosUsuarioDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.usuariosService.actualizarPermisos(id, dto, user.id);
+  }
+
+  @Delete(':id/permisos')
+  @Permisos('usuarios:gestionar')
+  @ApiOperation({
+    summary: 'Restablecer los permisos de un usuario a los predeterminados de sus roles',
+    description: 'Elimina todos los overrides personalizados (PERMITIR/DENEGAR) de la cuenta.',
+  })
+  @ApiOkResponse({
+    description: 'Permisos restablecidos a los valores del rol',
+    type: PermisosUsuarioRespuestaDto,
+  })
+  @ApiErrores({
+    400: [VALIDACION, 'No podés revocarte el permiso de gestionar usuarios a vos mismo'],
+    401: 'Unauthorized',
+    403: 'No tenés permisos suficientes para esta operación',
+    404: 'Usuario no encontrado',
+    409: 'Debe permanecer al menos un usuario activo con permiso para gestionar usuarios',
+  })
+  restablecerPermisos(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.usuariosService.restablecerPermisos(id, user.id);
+  }
+
   @Delete(':id')
+  @Permisos('usuarios:gestionar')
   @ApiOperation({ summary: 'US-03 — Dar de baja usuario administrativo (baja lógica)' })
   @ApiOkResponse({ description: 'Usuario dado de baja', type: UsuarioRespuestaDto })
   @ApiErrores({
@@ -139,6 +226,7 @@ export class UsuariosController {
   }
 
   @Patch(':id/activar')
+  @Permisos('usuarios:gestionar')
   @ApiOperation({ summary: 'US-03 (complemento) — Reactivar usuario dado de baja' })
   @ApiOkResponse({ description: 'Usuario reactivado', type: UsuarioRespuestaDto })
   @ApiErrores({
@@ -152,6 +240,7 @@ export class UsuariosController {
   }
 
   @Post(':id/reenviar-verificacion')
+  @Permisos('usuarios:gestionar')
   @HttpCode(200)
   @ApiOperation({
     summary: 'DT-54 — Reenviar el enlace de verificación a un usuario pendiente',

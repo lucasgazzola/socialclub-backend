@@ -8,6 +8,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { AutorizacionService } from '../autorizacion/autorizacion.service';
+import type { ActualizarPermisosUsuarioDto } from '../autorizacion/dto/actualizar-permisos.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { GetUsuariosQueryDto } from './dto/get-usuarios-query.dto';
@@ -41,12 +43,37 @@ const SELECT_PUBLICO = {
 
 type UsuarioPublico = Prisma.UsuarioGetPayload<{ select: typeof SELECT_PUBLICO }>;
 
+/** Selección enriquecida para la vista de detalle de usuario (`GET /usuarios/:id`). */
+const SELECT_DETALLE = {
+  ...SELECT_PUBLICO,
+  persona: {
+    select: {
+      dni: true,
+      telefono: true,
+      membresias: {
+        where: { activo: true },
+        orderBy: { fechaAlta: 'desc' as const },
+        take: 1,
+        select: {
+          id: true,
+          fechaAlta: true,
+          categoria: { select: { nombre: true } },
+        },
+      },
+    },
+  },
+  roles: { select: { rol: { select: { id: true, nombre: true, descripcion: true } } } },
+} satisfies Prisma.UsuarioSelect;
+
+type UsuarioDetalle = Prisma.UsuarioGetPayload<{ select: typeof SELECT_DETALLE }>;
+
 @Injectable()
 export class UsuariosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditoria: AuditoriaService,
     private readonly verificacion: VerificacionEmailService,
+    private readonly autorizacion: AutorizacionService,
   ) {}
 
   private aUsuarioDto(usuario: UsuarioPublico | null) {
@@ -291,12 +318,58 @@ export class UsuariosService {
   async findOne(id: number) {
     const usuario = await this.prisma.usuario.findUnique({
       where: { id },
-      select: SELECT_PUBLICO,
+      select: SELECT_DETALLE,
     });
     if (!usuario) {
       throw new NotFoundException('Usuario no encontrado');
     }
-    return this.aUsuarioDto(usuario);
+
+    const [{ permisos, resumenPermisos }, registrosAuditoria] = await Promise.all([
+      this.autorizacion.obtenerPermisosDetallados(id),
+      this.auditoria.listarPorEntidad('Usuario', id, 5),
+    ]);
+
+    const { persona, disciplinasDelegadas, ...resto } = usuario as UsuarioDetalle;
+    const membresia = persona?.membresias?.[0] ?? null;
+
+    return {
+      ...resto,
+      emailVerificado: !!resto.emailVerificadoEn,
+      dni: persona?.dni ?? null,
+      telefono: persona?.telefono ?? null,
+      membresiaActiva: membresia
+        ? {
+            id: membresia.id,
+            categoria: membresia.categoria.nombre,
+            fechaAlta: membresia.fechaAlta,
+          }
+        : null,
+      disciplinas: (disciplinasDelegadas ?? []).map((d) => d.disciplina),
+      permisos,
+      resumenPermisos,
+      actividadReciente: (registrosAuditoria ?? []).map((r) => ({
+        id: r.id,
+        accion: r.accion,
+        detalle: r.detalle ?? null,
+        fechaHora: r.fechaHora,
+        responsable: r.responsable ?? null,
+      })),
+    };
+  }
+
+  /** Decisión 0011: catálogo completo de permisos configurables. */
+  listarCatalogoPermisos() {
+    return this.autorizacion.listarCatalogo();
+  }
+
+  /** Decisión 0011: actualiza overrides de permisos efectivos del usuario. */
+  actualizarPermisos(id: number, dto: ActualizarPermisosUsuarioDto, responsableId: number) {
+    return this.autorizacion.actualizarPermisosUsuario(id, dto, responsableId);
+  }
+
+  /** Decisión 0011: elimina todos los overrides del usuario para volver a su rol base. */
+  restablecerPermisos(id: number, responsableId: number) {
+    return this.autorizacion.restablecerPermisosDeRol(id, responsableId);
   }
 
   /** US-02: Editar usuario administrativo */
@@ -389,12 +462,17 @@ export class UsuariosService {
       responsableId,
     });
 
+    this.autorizacion.invalidarCacheUsuario(id);
+
     return this.aUsuarioDto(usuario);
   }
 
   /** US-03: Dar de baja (baja lógica; nunca se elimina físicamente). */
   async deactivate(id: number, responsableId: number) {
-    const usuario = await this.findOne(id);
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id },
+      select: { id: true, activo: true },
+    });
 
     if (!usuario) {
       throw new NotFoundException('Usuario no encontrado');
@@ -417,12 +495,17 @@ export class UsuariosService {
       responsableId,
     });
 
+    this.autorizacion.invalidarCacheUsuario(id);
+
     return this.aUsuarioDto(actualizado);
   }
 
   /** US-03 (complemento): Reactivar un usuario previamente dado de baja. */
   async activate(id: number, responsableId: number) {
-    const usuario = await this.findOne(id);
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id },
+      select: { id: true, activo: true },
+    });
 
     if (!usuario) {
       throw new NotFoundException('Usuario no encontrado');
@@ -444,6 +527,8 @@ export class UsuariosService {
       idEntidad: id,
       responsableId,
     });
+
+    this.autorizacion.invalidarCacheUsuario(id);
 
     return this.aUsuarioDto(actualizado);
   }

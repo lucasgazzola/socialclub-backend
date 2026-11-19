@@ -38,10 +38,11 @@ export class AuditoriaService {
     });
   }
 
-  async listarPorEntidad(entidad: string, idEntidad: number) {
+  async listarPorEntidad(entidad: string, idEntidad: number, limite?: number) {
     return this.prisma.registroAuditoria.findMany({
       where: { entidad, idEntidad },
       orderBy: { fechaHora: 'desc' },
+      ...(limite ? { take: limite } : {}),
       include: {
         responsable: { select: { id: true, email: true, nombre: true, apellido: true } },
       },
