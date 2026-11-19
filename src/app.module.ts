@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { validateEnv } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
+import { AutorizacionModule } from './autorizacion/autorizacion.module';
 import { AuthModule } from './auth/auth.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { SociosModule } from './socios/socios.module';
@@ -38,6 +39,7 @@ import { EspaciosModule } from './espacios/espacios.module';
     }),
     PrismaModule,
     AuditoriaModule,
+    AutorizacionModule,
     // Módulos de dominio (un módulo por área funcional → escalabilidad modular)
     AuthModule,
     UsuariosModule,
