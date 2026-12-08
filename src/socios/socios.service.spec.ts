@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
+import { GeneroDisciplina } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { SociosService } from './socios.service';
@@ -87,6 +88,7 @@ describe('SociosService', () => {
         email: 'lucas.gazzola@example.com',
         telefono: '351 123 4567',
         fechaNacimiento: '1998-05-20',
+        genero: GeneroDisciplina.MASCULINO,
         categoriaId: 1,
       };
 
@@ -139,14 +141,20 @@ describe('SociosService', () => {
       );
     });
 
-    it('permite registrar un socio sin fechaNacimiento (campo opcional)', async () => {
-      const dto = { nombre: 'Ana', apellido: 'Diaz', dni: '30999888' };
+    it('registra un socio con los campos obligatorios mínimos', async () => {
+      const dto = {
+        nombre: 'Ana',
+        apellido: 'Diaz',
+        dni: '30999888',
+        fechaNacimiento: '1995-03-10',
+        genero: GeneroDisciplina.FEMENINO,
+      };
       const personaCreada = {
         id: 11,
         ...dto,
         email: null,
         telefono: null,
-        fechaNacimiento: null,
+        fechaNacimiento: new Date(dto.fechaNacimiento),
         creadoEn: new Date(),
         actualizadoEn: new Date(),
         membresias: [
@@ -175,6 +183,8 @@ describe('SociosService', () => {
       nombre: 'Lucía',
       apellido: 'Sosa',
       dni: '41222333',
+      fechaNacimiento: '1999-08-12',
+      genero: GeneroDisciplina.FEMENINO,
       email: 'Lucia.Sosa@example.com',
       confirmarEmail: 'lucia.sosa@example.com',
       categoriaId: 1,
@@ -250,7 +260,17 @@ describe('SociosService', () => {
       });
 
       await expect(
-        service.create({ nombre: 'Otro', apellido: 'Socio', dni: '30111222', categoriaId: 1 }, 99),
+        service.create(
+          {
+            nombre: 'Otro',
+            apellido: 'Socio',
+            dni: '30111222',
+            fechaNacimiento: '1995-01-01',
+            genero: GeneroDisciplina.MASCULINO,
+            categoriaId: 1,
+          },
+          99,
+        ),
       ).rejects.toThrow('Ya existe un socio activo con ese DNI');
     });
 
@@ -260,7 +280,14 @@ describe('SociosService', () => {
 
       await expect(
         service.create(
-          { nombre: 'Nuevo', apellido: 'Socio', dni: '30111333', email: 'usado@club.com' },
+          {
+            nombre: 'Nuevo',
+            apellido: 'Socio',
+            dni: '30111333',
+            fechaNacimiento: '1995-01-01',
+            genero: GeneroDisciplina.MASCULINO,
+            email: 'usado@club.com',
+          },
           99,
         ),
       ).rejects.toThrow('Ya existe una persona registrada con ese email');

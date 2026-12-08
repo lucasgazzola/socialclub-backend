@@ -107,6 +107,7 @@ describe('SociosController (e2e)', () => {
         confirmarEmail: 'carla.fernandez@example.com',
         telefono: '351 555 1212',
         fechaNacimiento: '1995-03-10',
+        genero: 'FEMENINO',
       };
 
       const socioPersistido = {
@@ -165,7 +166,13 @@ describe('SociosController (e2e)', () => {
 
       await request(httpServer)
         .post('/socios')
-        .send({ nombre: 'Otro', apellido: 'Socio', dni: '30111222' })
+        .send({
+          nombre: 'Otro',
+          apellido: 'Socio',
+          dni: '30111222',
+          fechaNacimiento: '1995-03-10',
+          genero: 'MASCULINO',
+        })
         .expect(409);
 
       expect(auditoriaMock.registrar).not.toHaveBeenCalled();
