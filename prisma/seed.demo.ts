@@ -1110,6 +1110,7 @@ async function asegurarEventos(espacios: Map<string, number>, usuarios: Map<stri
       estado: evento.estado,
       fechaEvento: evento.inicio,
       fechaFin: evento.fin,
+      imagen: '/eventos/evento-trail.jpg',
       lugarAcreditacion: evento.lugar,
       espacioId: evento.espacioId,
       inicioVenta: dia('2026-08-01'),
