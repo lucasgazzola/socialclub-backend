@@ -8,6 +8,7 @@ import {
   IsPositive,
   IsString,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -100,6 +101,15 @@ export class CreateEspacioDto {
   @IsOptional()
   @IsString({ message: 'La descripción debe ser una cadena de texto' })
   descripcion?: string;
+
+  @ApiPropertyOptional({
+    description: 'URL o ruta relativa de la imagen de portada del espacio',
+    example: '/espacios/cancha-futbol.jpeg',
+  })
+  @IsOptional()
+  @IsString({ message: 'La URL de la imagen debe ser una cadena de texto' })
+  @MaxLength(500, { message: 'La URL de la imagen no puede superar los 500 caracteres' })
+  imagenUrl?: string;
 
   @ApiProperty({ description: 'Precio de alquiler (por hora o por día)', example: 15000 })
   @IsNumber({}, { message: 'El precio debe ser un número válido' })

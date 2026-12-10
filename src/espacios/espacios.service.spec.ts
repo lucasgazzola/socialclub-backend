@@ -1243,4 +1243,116 @@ describe('US-55 · EspaciosService', () => {
       expect(mockPrisma.espacio.updateMany).not.toHaveBeenCalled();
     });
   });
+
+  describe('imágenes de portada (subirImagen / eliminarImagen / obtenerImagenArchivo)', () => {
+    it('subirImagen rechaza si no se adjunta archivo', async () => {
+      await expect(service.subirImagen(1, undefined, 99)).rejects.toThrow(
+        new BadRequestException('Adjuntá una imagen de portada (JPG, PNG o WebP).'),
+      );
+    });
+
+    it('subirImagen lanza NotFoundException si el espacio no existe o está inactivo', async () => {
+      mockPrisma.espacio.findUnique.mockResolvedValueOnce(null);
+
+      await expect(
+        service.subirImagen(
+          999,
+          {
+            originalname: 'cancha.jpg',
+            filename: 'abc.jpg',
+            mimetype: 'image/jpeg',
+            size: 1024,
+            path: '',
+          },
+          99,
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('subirImagen guarda la URL del endpoint y registra auditoría', async () => {
+      mockPrisma.espacio.findUnique
+        .mockResolvedValueOnce({
+          id: 5,
+          nombre: 'Cancha 1',
+          activo: true,
+          imagenUrl: '/espacios/cancha-futbol.jpeg',
+        })
+        .mockResolvedValueOnce({
+          id: 5,
+          nombre: 'Cancha 1',
+          activo: true,
+          imagenUrl: '/api/v1/espacios/5/imagen?f=foto-123.jpg',
+          disciplinas: [],
+          bloqueos: [],
+          subespacios: [],
+        });
+      mockPrisma.espacio.update.mockResolvedValueOnce({
+        id: 5,
+        imagenUrl: '/api/v1/espacios/5/imagen?f=foto-123.jpg',
+      });
+
+      const resultado = await service.subirImagen(
+        5,
+        {
+          originalname: 'cancha.jpg',
+          filename: 'foto-123.jpg',
+          mimetype: 'image/jpeg',
+          size: 2048,
+          path: '',
+        },
+        99,
+      );
+
+      expect(mockPrisma.espacio.update).toHaveBeenCalledWith({
+        where: { id: 5 },
+        data: { imagenUrl: '/api/v1/espacios/5/imagen?f=foto-123.jpg' },
+      });
+      expect(mockAuditoria.registrar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          accion: 'EDITAR',
+          entidad: 'Espacio',
+          idEntidad: 5,
+          responsableId: 99,
+        }),
+      );
+      expect(resultado.imagenUrl).toBe('/api/v1/espacios/5/imagen?f=foto-123.jpg');
+    });
+
+    it('eliminarImagen limpia imagenUrl en base de datos y registra auditoría', async () => {
+      mockPrisma.espacio.findUnique
+        .mockResolvedValueOnce({
+          id: 5,
+          nombre: 'Cancha 1',
+          activo: true,
+          imagenUrl: '/espacios/cancha-futbol.jpeg',
+        })
+        .mockResolvedValueOnce({
+          id: 5,
+          nombre: 'Cancha 1',
+          activo: true,
+          imagenUrl: null,
+          disciplinas: [],
+          bloqueos: [],
+          subespacios: [],
+        });
+      mockPrisma.espacio.update.mockResolvedValueOnce({ id: 5, imagenUrl: null });
+
+      const resultado = await service.eliminarImagen(5, 99);
+
+      expect(mockPrisma.espacio.update).toHaveBeenCalledWith({
+        where: { id: 5 },
+        data: { imagenUrl: null },
+      });
+      expect(resultado.imagenUrl).toBeNull();
+    });
+
+    it('obtenerImagenArchivo lanza NotFoundException si no tiene imagen almacenada en servidor', async () => {
+      mockPrisma.espacio.findUnique.mockResolvedValueOnce({
+        id: 5,
+        imagenUrl: '/espacios/cancha-futbol.jpeg',
+      });
+
+      await expect(service.obtenerImagenArchivo(5)).rejects.toThrow(NotFoundException);
+    });
+  });
 });

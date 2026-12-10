@@ -8,9 +8,17 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { createReadStream } from 'node:fs';
+import type { Response } from 'express';
 import {
+  ApiConsumes,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiOkResponse,
@@ -30,6 +38,7 @@ import { CreateBloqueoDto } from './dto/create-bloqueo.dto';
 import { FindEspaciosQueryDto } from './dto/find-espacios-query.dto';
 import { UpdateEspacioDto } from './dto/update-espacio.dto';
 import { UpdateBloqueoDto } from './dto/update-bloqueo.dto';
+import { espaciosImagenStorage, type ImagenEspacioSubida } from './storage.config';
 
 const SIN_PERMISO = 'No tenés permisos suficientes para esta operación';
 const NO_ENCONTRADO = 'Espacio no encontrado';
@@ -204,5 +213,72 @@ export class EspaciosController {
   })
   reactivate(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
     return this.espaciosService.reactivate(id, user.id);
+  }
+
+  @Post(':id/imagen')
+  @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('imagen', espaciosImagenStorage))
+  @ApiOperation({ summary: 'Subir o reemplazar la imagen de portada de un espacio físico' })
+  @ApiCreatedResponse({ description: 'Imagen de portada actualizada exitosamente' })
+  @ApiErrores({
+    400: [
+      'Adjuntá una imagen de portada (JPG, PNG o WebP).',
+      'Formato de imagen no permitido (solo JPG, PNG o WebP).',
+    ],
+    401: 'Unauthorized',
+    403: SIN_PERMISO,
+    404: 'Espacio no encontrado o inactivo',
+    413: 'File too large',
+  })
+  subirImagen(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() archivo?: ImagenEspacioSubida,
+  ) {
+    return this.espaciosService.subirImagen(id, archivo, user.id);
+  }
+
+  @Get(':id/imagen')
+  @Roles('ADMIN', 'COLABORADOR', 'SOCIO', 'DELEGADO')
+  @ApiOperation({ summary: 'Obtener la imagen de portada almacenada de un espacio físico' })
+  @ApiOkResponse({ description: 'Imagen de portada (JPG, PNG o WebP)' })
+  @ApiErrores({
+    401: 'Unauthorized',
+    403: SIN_PERMISO,
+    404: [
+      NO_ENCONTRADO,
+      'El espacio no tiene una imagen almacenada en el servidor',
+      'El archivo de imagen no se encuentra en el servidor',
+    ],
+  })
+  async obtenerImagen(
+    @Param('id', ParseIntPipe) id: number,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const { rutaAbsoluta, filename, mimeType } =
+      await this.espaciosService.obtenerImagenArchivo(id);
+    res.set({
+      'Content-Type': mimeType,
+      'Content-Disposition': `inline; filename="${encodeURIComponent(filename)}"`,
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Cache-Control': 'public, max-age=3600',
+    });
+    return new StreamableFile(createReadStream(rutaAbsoluta));
+  }
+
+  @Delete(':id/imagen')
+  @Roles('ADMIN')
+  @Permisos('espacios:gestionar')
+  @ApiOperation({ summary: 'Eliminar la imagen de portada de un espacio físico' })
+  @ApiOkResponse({ description: 'Imagen de portada eliminada exitosamente' })
+  @ApiErrores({
+    401: 'Unauthorized',
+    403: SIN_PERMISO,
+    404: 'Espacio no encontrado o inactivo',
+  })
+  eliminarImagen(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthenticatedUser) {
+    return this.espaciosService.eliminarImagen(id, user.id);
   }
 }

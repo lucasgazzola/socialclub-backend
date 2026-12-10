@@ -917,15 +917,15 @@ async function encargar(usuarioId: number, nombres: string[], disciplinas: Map<s
 async function asegurarEspacios(disciplinas: Map<string, number>) {
   const definiciones: {
     nombre: string; tipo: TipoEspacio; modalidad: ModalidadReserva; capacidad: number;
-    ubicacion: string; descripcion: string; precio: number; precioSocio: number; seña: number; descuento: number;
+    ubicacion: string; descripcion: string; imagenUrl: string; precio: number; precioSocio: number; seña: number; descuento: number;
     disciplinas: string[];
   }[] = [
-    { nombre: 'Cancha 1', tipo: TipoEspacio.DEPORTIVO, modalidad: ModalidadReserva.POR_HORA, capacidad: 22, ubicacion: 'Predio del club, Ordóñez', descripcion: 'Cancha de fútbol 11 con iluminación.', precio: 14000, precioSocio: 11000, seña: 5000, descuento: 20, disciplinas: ['Fútbol'] },
-    { nombre: 'Cancha de hockey', tipo: TipoEspacio.DEPORTIVO, modalidad: ModalidadReserva.POR_HORA, capacidad: 22, ubicacion: 'Predio del club, Ordóñez', descripcion: 'Cancha de césped de hockey.', precio: 12000, precioSocio: 9000, seña: 4000, descuento: 25, disciplinas: ['Hockey sobre césped'] },
-    { nombre: 'Salón social', tipo: TipoEspacio.SOCIAL, modalidad: ModalidadReserva.POR_HORA, capacidad: 120, ubicacion: 'Sede del club, Ordóñez', descripcion: 'Salón con cocina, escenario y mesas. Se usa para peñas, cumpleaños y asambleas.', precio: 35000, precioSocio: 28000, seña: 15000, descuento: 20, disciplinas: [] },
-    { nombre: 'Quincho', tipo: TipoEspacio.SOCIAL, modalidad: ModalidadReserva.DIA_COMPLETO, capacidad: 40, ubicacion: 'Parque del club, Ordóñez', descripcion: 'Quincho techado con parrilla, mesas y baño. Se reserva el día completo.', precio: 40000, precioSocio: 30000, seña: 12000, descuento: 25, disciplinas: [] },
-    { nombre: 'Pileta', tipo: TipoEspacio.DEPORTIVO, modalidad: ModalidadReserva.POR_HORA, capacidad: 30, ubicacion: 'Sede del club, Ordóñez', descripcion: 'Pileta del club, con vestuarios.', precio: 18000, precioSocio: 14000, seña: 6000, descuento: 20, disciplinas: ['Natación'] },
-    { nombre: 'Cancha de bochas', tipo: TipoEspacio.DEPORTIVO, modalidad: ModalidadReserva.POR_HORA, capacidad: 8, ubicacion: 'Predio del club, Ordóñez', descripcion: 'Cancha de bochas de polvo de ladrillo.', precio: 6000, precioSocio: 4000, seña: 2000, descuento: 30, disciplinas: ['Bochas'] },
+    { nombre: 'Cancha 1', tipo: TipoEspacio.DEPORTIVO, modalidad: ModalidadReserva.POR_HORA, capacidad: 22, ubicacion: 'Predio del club, Ordóñez', descripcion: 'Cancha de fútbol 11 con iluminación.', imagenUrl: '/espacios/cancha-futbol.jpeg', precio: 14000, precioSocio: 11000, seña: 5000, descuento: 20, disciplinas: ['Fútbol'] },
+    { nombre: 'Cancha de hockey', tipo: TipoEspacio.DEPORTIVO, modalidad: ModalidadReserva.POR_HORA, capacidad: 22, ubicacion: 'Predio del club, Ordóñez', descripcion: 'Cancha de césped de hockey.', imagenUrl: '/espacios/cancha-hockey.jpeg', precio: 12000, precioSocio: 9000, seña: 4000, descuento: 25, disciplinas: ['Hockey sobre césped'] },
+    { nombre: 'Salón social', tipo: TipoEspacio.SOCIAL, modalidad: ModalidadReserva.POR_HORA, capacidad: 120, ubicacion: 'Sede del club, Ordóñez', descripcion: 'Salón con cocina, escenario y mesas. Se usa para peñas, cumpleaños y asambleas.', imagenUrl: '/espacios/salon-social.jpeg', precio: 35000, precioSocio: 28000, seña: 15000, descuento: 20, disciplinas: [] },
+    { nombre: 'Quincho', tipo: TipoEspacio.SOCIAL, modalidad: ModalidadReserva.DIA_COMPLETO, capacidad: 40, ubicacion: 'Parque del club, Ordóñez', descripcion: 'Quincho techado con parrilla, mesas y baño. Se reserva el día completo.', imagenUrl: '/espacios/quincho.jpeg', precio: 40000, precioSocio: 30000, seña: 12000, descuento: 25, disciplinas: [] },
+    { nombre: 'Pileta', tipo: TipoEspacio.DEPORTIVO, modalidad: ModalidadReserva.POR_HORA, capacidad: 30, ubicacion: 'Sede del club, Ordóñez', descripcion: 'Pileta del club, con vestuarios.', imagenUrl: '/espacios/pileta.jpeg', precio: 18000, precioSocio: 14000, seña: 6000, descuento: 20, disciplinas: ['Natación'] },
+    { nombre: 'Cancha de bochas', tipo: TipoEspacio.DEPORTIVO, modalidad: ModalidadReserva.POR_HORA, capacidad: 8, ubicacion: 'Predio del club, Ordóñez', descripcion: 'Cancha de bochas de polvo de ladrillo.', imagenUrl: '/espacios/cancha-bochas.jpeg', precio: 6000, precioSocio: 4000, seña: 2000, descuento: 30, disciplinas: ['Bochas'] },
   ];
   const espacios = new Map<string, number>();
   for (const definicion of definiciones) {
@@ -936,14 +936,14 @@ async function asegurarEspacios(disciplinas: Map<string, number>) {
           where: { id: existente.id },
           data: {
             tipo: datos.tipo, modalidad: datos.modalidad, capacidadMaxima: capacidad, ubicacion: datos.ubicacion,
-            descripcion: datos.descripcion, precio: datos.precio, precioSocio: datos.precioSocio, montoSena: seña,
+            descripcion: datos.descripcion, imagenUrl: existente.imagenUrl ?? datos.imagenUrl, precio: datos.precio, precioSocio: datos.precioSocio, montoSena: seña,
             descuentoSocio: datos.descuento, activo: true,
           },
         })
       : await prisma.espacio.create({
           data: {
             nombre: definicion.nombre, tipo: datos.tipo, modalidad: datos.modalidad, capacidadMaxima: capacidad,
-            ubicacion: datos.ubicacion, descripcion: datos.descripcion, precio: datos.precio, precioSocio: datos.precioSocio,
+            ubicacion: datos.ubicacion, descripcion: datos.descripcion, imagenUrl: datos.imagenUrl, precio: datos.precio, precioSocio: datos.precioSocio,
             montoSena: seña, descuentoSocio: datos.descuento, activo: true,
           },
         });

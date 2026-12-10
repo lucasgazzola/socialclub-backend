@@ -533,7 +533,7 @@ export class ReservasService {
       where: { activo: true },
       orderBy: { nombre: 'asc' },
       include: {
-        espacioPadre: { select: { id: true, nombre: true } },
+        espacioPadre: { select: { id: true, nombre: true, imagenUrl: true } },
         subespacios: { where: { activo: true }, select: { id: true, nombre: true } },
         disciplinas: { include: { disciplina: { select: { id: true, nombre: true } } } },
       },
@@ -546,8 +546,11 @@ export class ReservasService {
       modalidad: e.modalidad,
       ubicacion: e.ubicacion,
       descripcion: e.descripcion,
+      imagenUrl: e.imagenUrl ?? e.espacioPadre?.imagenUrl ?? null,
       espacioPadreId: e.espacioPadreId,
-      espacioPadre: e.espacioPadre,
+      espacioPadre: e.espacioPadre
+        ? { id: e.espacioPadre.id, nombre: e.espacioPadre.nombre }
+        : null,
       subespacios: e.subespacios,
       precio: Number(e.precio),
       descuentoSocio: e.descuentoSocio,

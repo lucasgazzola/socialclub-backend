@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { existsSync, unlinkSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { Prisma, TipoBloqueo, TipoEspacio } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
@@ -13,6 +15,11 @@ import { CreateBloqueoDto } from './dto/create-bloqueo.dto';
 import { FindEspaciosQueryDto } from './dto/find-espacios-query.dto';
 import { UpdateEspacioDto } from './dto/update-espacio.dto';
 import { UpdateBloqueoDto } from './dto/update-bloqueo.dto';
+import {
+  getEspaciosStorageDir,
+  obtenerMimeTypeImagen,
+  type ImagenEspacioSubida,
+} from './storage.config';
 
 @Injectable()
 export class EspaciosService {
@@ -136,6 +143,7 @@ export class EspaciosService {
           modalidad: dto.modalidad,
           ubicacion: dto.ubicacion?.trim() || null,
           descripcion: dto.descripcion?.trim() || null,
+          imagenUrl: dto.imagenUrl?.trim() || null,
           espacioPadreId: dto.espacioPadreId ?? null,
           precio: new Prisma.Decimal(dto.precio),
           descuentoSocio: descuentoPadre,
@@ -181,6 +189,7 @@ export class EspaciosService {
               modalidad: dto.modalidad,
               ubicacion: dto.ubicacion?.trim() || null,
               descripcion: sub.descripcion?.trim() || dto.descripcion?.trim() || null,
+              imagenUrl: null,
               espacioPadreId: espacio.id,
               precio: new Prisma.Decimal(precioSub),
               descuentoSocio: descuentoSub,
@@ -615,6 +624,7 @@ export class EspaciosService {
           ...(dto.descripcion !== undefined
             ? { descripcion: dto.descripcion?.trim() || null }
             : {}),
+          ...(dto.imagenUrl !== undefined ? { imagenUrl: dto.imagenUrl?.trim() || null } : {}),
           ...(dto.precio !== undefined ? { precio: new Prisma.Decimal(dto.precio) } : {}),
           ...(dto.descuentoSocio !== undefined || dto.precioSocio !== undefined
             ? { descuentoSocio: nuevoDescuento }
@@ -1059,5 +1069,130 @@ export class EspaciosService {
         }
       }
     }
+  }
+
+  /**
+   * Extrae el nombre de archivo local cuando `imagenUrl` apunta al endpoint
+   * interno `/api/v1/espacios/:id/imagen?f=<filename>`.
+   */
+  private extraerNombreArchivoImagen(imagenUrl?: string | null): string | null {
+    if (!imagenUrl) return null;
+    const match = /[?&]f=([^&]+)/.exec(imagenUrl);
+    if (!match?.[1]) return null;
+    const limpio = basename(decodeURIComponent(match[1]));
+    return limpio || null;
+  }
+
+  private borrarArchivoImagenLocal(imagenUrl?: string | null) {
+    const filename = this.extraerNombreArchivoImagen(imagenUrl);
+    if (!filename) return;
+    const ruta = resolve(getEspaciosStorageDir(), filename);
+    try {
+      if (existsSync(ruta)) unlinkSync(ruta);
+    } catch {
+      // No interrumpimos la operación si el archivo ya fue eliminado del disco
+    }
+  }
+
+  /**
+   * Asocia una imagen de portada subida desde el formulario de administración
+   * a un espacio activo, reemplazando el archivo previo si existía.
+   */
+  async subirImagen(id: number, archivo: ImagenEspacioSubida | undefined, responsableId: number) {
+    if (!archivo) {
+      throw new BadRequestException('Adjuntá una imagen de portada (JPG, PNG o WebP).');
+    }
+
+    const espacio = await this.prisma.espacio.findUnique({
+      where: { id },
+      select: { id: true, nombre: true, activo: true, imagenUrl: true },
+    });
+
+    if (!espacio || !espacio.activo) {
+      // Limpiar archivo recién subido si el espacio no existe
+      try {
+        if (archivo.path && existsSync(archivo.path)) unlinkSync(archivo.path);
+      } catch {
+        // noop
+      }
+      throw new NotFoundException('Espacio no encontrado o inactivo');
+    }
+
+    const imagenUrlAnterior = espacio.imagenUrl;
+    const nuevaImagenUrl = `/api/v1/espacios/${id}/imagen?f=${encodeURIComponent(archivo.filename)}`;
+
+    await this.prisma.espacio.update({
+      where: { id },
+      data: { imagenUrl: nuevaImagenUrl },
+    });
+
+    this.borrarArchivoImagenLocal(imagenUrlAnterior);
+
+    await this.auditoria.registrar({
+      accion: 'EDITAR',
+      entidad: 'Espacio',
+      idEntidad: id,
+      responsableId,
+      detalle: `Imagen de portada actualizada para espacio "${espacio.nombre}" (${archivo.originalname})`,
+    });
+
+    return this.findOne(id);
+  }
+
+  /** Elimina la imagen de portada de un espacio activo. */
+  async eliminarImagen(id: number, responsableId: number) {
+    const espacio = await this.prisma.espacio.findUnique({
+      where: { id },
+      select: { id: true, nombre: true, activo: true, imagenUrl: true },
+    });
+
+    if (!espacio || !espacio.activo) {
+      throw new NotFoundException('Espacio no encontrado o inactivo');
+    }
+
+    this.borrarArchivoImagenLocal(espacio.imagenUrl);
+
+    await this.prisma.espacio.update({
+      where: { id },
+      data: { imagenUrl: null },
+    });
+
+    await this.auditoria.registrar({
+      accion: 'EDITAR',
+      entidad: 'Espacio',
+      idEntidad: id,
+      responsableId,
+      detalle: `Imagen de portada eliminada para espacio "${espacio.nombre}"`,
+    });
+
+    return this.findOne(id);
+  }
+
+  /** Resuelve la ruta absoluta en disco para servir la imagen subida de un espacio. */
+  async obtenerImagenArchivo(id: number) {
+    const espacio = await this.prisma.espacio.findUnique({
+      where: { id },
+      select: { id: true, imagenUrl: true },
+    });
+
+    if (!espacio) {
+      throw new NotFoundException('Espacio no encontrado');
+    }
+
+    const filename = this.extraerNombreArchivoImagen(espacio.imagenUrl);
+    if (!filename) {
+      throw new NotFoundException('El espacio no tiene una imagen almacenada en el servidor');
+    }
+
+    const rutaAbsoluta = resolve(getEspaciosStorageDir(), filename);
+    if (!existsSync(rutaAbsoluta)) {
+      throw new NotFoundException('El archivo de imagen no se encuentra en el servidor');
+    }
+
+    return {
+      rutaAbsoluta,
+      filename,
+      mimeType: obtenerMimeTypeImagen(filename),
+    };
   }
 }

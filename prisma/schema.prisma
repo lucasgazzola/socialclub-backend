@@ -926,6 +926,7 @@ model Espacio {
   modalidad       ModalidadReserva
   ubicacion       String?
   descripcion     String?
+  imagenUrl       String?
   /// Patrón Composite (US-55): si pertenece a un espacio contenedor (ej. Sector Parrillas -> Parrilla 1).
   espacioPadreId  Int?
   espacioPadre    Espacio?            @relation("Subespacios", fields: [espacioPadreId], references: [id], onDelete: Cascade)

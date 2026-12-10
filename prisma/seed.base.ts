@@ -2934,6 +2934,7 @@ async function main() {
       capacidadMaxima: 12,
       modalidad: 'POR_HORA' as const,
       ubicacion: 'Predio deportivo',
+      imagenUrl: '/espacios/cancha-futbol.jpeg',
       precio: 15000,
       precioSocio: 12000,
       montoSena: 6000,
@@ -2945,6 +2946,7 @@ async function main() {
       capacidadMaxima: 150,
       modalidad: 'POR_HORA' as const,
       ubicacion: 'Sede social, planta baja',
+      imagenUrl: '/espacios/salon-social.jpeg',
       precio: 40000,
       precioSocio: 32000,
       montoSena: 20000,
@@ -2956,6 +2958,7 @@ async function main() {
       capacidadMaxima: 40,
       modalidad: 'DIA_COMPLETO' as const,
       ubicacion: 'Parque, junto a la pileta',
+      imagenUrl: '/espacios/quincho.jpeg',
       precio: 60000,
       precioSocio: 45000,
       montoSena: 15000,
@@ -2967,6 +2970,7 @@ async function main() {
       capacidadMaxima: 60,
       modalidad: 'POR_HORA' as const,
       ubicacion: 'Sede Central - Área recreativa',
+      imagenUrl: '/espacios/parrillas.jpeg',
       precio: 10000,
       precioSocio: 7500,
       montoSena: 3000,
@@ -2978,6 +2982,7 @@ async function main() {
       capacidadMaxima: 16,
       modalidad: 'POR_HORA' as const,
       ubicacion: 'Predio deportivo - Sector Canchas',
+      imagenUrl: '/espacios/cancha-tenis.jpeg',
       precio: 18000,
       precioSocio: 14000,
       montoSena: 6000,
@@ -2987,19 +2992,24 @@ async function main() {
   const espacios = new Map<string, { id: number }>();
   for (const { disciplinas, ...datos } of espaciosData) {
     const existente = await prisma.espacio.findFirst({ where: { nombre: datos.nombre } });
-    const espacio =
-      existente ??
-      (await prisma.espacio.create({
-        data: {
-          ...datos,
-          disciplinas: {
-            create: disciplinas
-              .map((n) => disciplinasMap.get(n))
-              .filter((d): d is Disciplina => !!d)
-              .map((d) => ({ disciplinaId: d.id })),
+    const espacio = existente
+      ? !existente.imagenUrl && datos.imagenUrl
+        ? await prisma.espacio.update({
+            where: { id: existente.id },
+            data: { imagenUrl: datos.imagenUrl },
+          })
+        : existente
+      : await prisma.espacio.create({
+          data: {
+            ...datos,
+            disciplinas: {
+              create: disciplinas
+                .map((n) => disciplinasMap.get(n))
+                .filter((d): d is Disciplina => !!d)
+                .map((d) => ({ disciplinaId: d.id })),
+            },
           },
-        },
-      }));
+        });
     espacios.set(datos.nombre, espacio);
   }
 
